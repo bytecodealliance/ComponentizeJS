@@ -136,12 +136,11 @@ pub fn stub_wasi(
 
     let mut module = Module::parse(wasm.as_slice(), false, false).unwrap();
 
-    stub_preview1(&mut module)?;
-
     stub_filesystem(&mut module, &target_world_imports)?;
     stub_cli(&mut module, &target_world_imports)?;
 
     if !features.contains(&Feature::Random) {
+        stub_preview1(&mut module)?;
         stub_random(&mut module)?;
     }
 
@@ -208,7 +207,6 @@ fn target_world_requires_io(target_world_imports: &HashSet<String>) -> bool {
 
 const PREVIEW1: &str = "wasi_snapshot_preview1";
 fn stub_preview1(module: &mut Module) -> Result<()> {
-    // random comes from prevew2 only in StarlingMonkey
     stub_import(module, PREVIEW1, "random_get", unreachable_stub)?;
     Ok(())
 }
