@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.25.0] - 2026-12-01
+
+### 🐛 Bug Fixes
+
+* *(splicer)* only stub preview1 random_get when random is disabled (#367) by @cadivus in #367
+
+
+### ⚙️ Miscellaneous Tasks
+
+* upgrade vitest to 5.1.2 to resolve dev dependency advisories (#364) by @philippedev101 in #364
+
+
+
+## New Contributors
+* @philippedev101 made their first contribution in [#364](https://github.com/bytecodealliance/ComponentizeJS/pull/364)
+* @cadivus made their first contribution in [#367](https://github.com/bytecodealliance/ComponentizeJS/pull/367)
+
+
 ## [0.24.0] - 2026-11-25
 
 ### 🐛 Bug Fixes
