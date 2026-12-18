@@ -17,9 +17,9 @@ import {
   componentNew,
   metadataAdd,
 } from '@bytecodealliance/jco-transpile/wasm-tools';
-// Jco 1.44+ adapters embed only the WASI interfaces they import. Older ones embed
-// `wasi:sockets@0.2.12`, which replaces StarlingMonkey's `wasi:sockets@0.2.10`
-// imports when encoding and drops the `@unstable` `network-error-code`.
+// Jco 1.33 to 1.43 ship an adapter that embeds `wasi:sockets@0.2.12`, which
+// replaces StarlingMonkey's `wasi:sockets@0.2.10` imports when encoding and drops
+// the `@unstable` `network-error-code`, so package.json skips those releases.
 import { preview1AdapterReactorPath } from '@bytecodealliance/jco';
 
 import { createSplicer } from './splicer.js';
