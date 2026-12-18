@@ -16,11 +16,8 @@ import getWeval from '@bytecodealliance/weval';
 import {
   componentNew,
   metadataAdd,
-} from '@bytecodealliance/jco-transpile/wasm-tools';
-// Jco 1.33 to 1.43 ship an adapter that embeds `wasi:sockets@0.2.12`, which
-// replaces StarlingMonkey's `wasi:sockets@0.2.10` imports when encoding and drops
-// the `@unstable` `network-error-code`, so package.json skips those releases.
-import { preview1AdapterReactorPath } from '@bytecodealliance/jco';
+  preview1AdapterReactorPath,
+} from '@bytecodealliance/jco';
 
 import { createSplicer } from './splicer.js';
 
@@ -468,6 +465,7 @@ export async function componentize(
       Object.entries({
         wasi_snapshot_preview1: await readFile(preview2Adapter),
       }),
+      false,
     ),
     Object.entries({
       language: [['JavaScript', '']],
