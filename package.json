@@ -20,7 +20,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@bytecodealliance/jco": "^1.15.1",
+    "@bytecodealliance/jco": ">=1.15.1 <1.33.0 || ^1.44.0",
+    "@bytecodealliance/jco-transpile": "^0.26.0",
     "@bytecodealliance/preview2-shim": "^0.29.0",
     "@bytecodealliance/weval": "^0.5.0",
     "@bytecodealliance/wizer": "^10.0.0",
