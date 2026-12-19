@@ -226,8 +226,8 @@ __attribute__((export_name("call"))) uint32_t call(uint32_t fn_idx,
     args[0].setInt32((uint32_t)argptr);
     argcnt = 1;
   } else if (fn->args.size() > 0) {
-    // Line 186 allows argptr to be null when there are no arguments; fail fast
-    // here rather than dereferencing a null buffer if a caller passes args > 0.
+    // argptr is only null for zero-param exports (see the free_list push
+    // above); fail fast rather than read a null buffer.
     MOZ_RELEASE_ASSERT(argptr);
     uint32_t *curptr = static_cast<uint32_t *>(argptr);
     argcnt = fn->args.size();
