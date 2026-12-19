@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.25.1] - 2026-12-19
+
+### 🐛 Bug Fixes
+
+* encode with jco-transpile and skip jco's 0.2.12 adapters (#370) by @vados-cosmonic in #370
+
+
+
+
 ## [0.25.0] - 2026-12-01
 
 ### 🐛 Bug Fixes
