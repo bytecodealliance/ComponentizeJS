@@ -17,6 +17,7 @@ export function test({ integers }) {
   }
   for (const x of [-9223372036854775808n, -1n, 0n, 9223372036854775807n]) {
     strictEqual(integers.s64(x), x);
+    strictEqual(integers.s64ToString(x), String(x));
   }
   strictEqual(integers.directU32(), 4294967295);
   strictEqual(integers.directS64(), -9223372036854775808n);

@@ -97,7 +97,8 @@ from_bigint64(JS::MutableHandleValue handle) {
 
 __attribute__((noinline, export_name("coreabi_to_bigint64"))) JS::BigInt *
 to_bigint64(JSContext *cx, int64_t val) {
-  return JS::detail::BigIntFromUint64(cx, val);
+  // Signed: s64 lifts pass the BigInt through, u64 lifts apply BigInt.asUintN.
+  return JS::detail::BigIntFromInt64(cx, val);
 }
 
 /*
@@ -253,8 +254,7 @@ __attribute__((export_name("call"))) uint32_t call(uint32_t fn_idx,
         curptr += 1;
         break;
       case CoreVal::I64:
-        args[i].setBigInt(
-            JS::detail::BigIntFromUint64(Runtime.cx, *(uint64_t *)(curptr)));
+        args[i].setBigInt(to_bigint64(Runtime.cx, *(int64_t *)(curptr)));
         curptr += 2;
         break;
       case CoreVal::F32:

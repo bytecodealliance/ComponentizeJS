@@ -7,4 +7,5 @@ export const integers = {
   pair: (x, y) => host.pair(x, y),
   directU32: () => 4294967295,
   directS64: () => -9223372036854775808n,
+  s64ToString: x => String(host.s64(x)),
 };

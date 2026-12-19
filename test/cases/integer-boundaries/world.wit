@@ -7,6 +7,7 @@ interface integers {
   pair: func(x: s64, y: u32) -> tuple<s64, u32>;
   direct-u32: func() -> u32;
   direct-s64: func() -> s64;
+  s64-to-string: func(x: s64) -> string;
 }
 world the-world {
   import integers;
