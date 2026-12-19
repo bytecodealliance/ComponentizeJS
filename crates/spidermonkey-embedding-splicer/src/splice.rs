@@ -605,7 +605,27 @@ fn synthesize_import_functions(
                 func.i32_add();
                 match arg {
                     CoreTy::I32 => {
+                        // isInt: (r.asRawBits() >> 32) == 0xFFFFFF81, else ToInt32
+                        func.i64_load(MemArg {
+                            align: 3,
+                            max_align: 0,
+                            offset: 0,
+                            memory,
+                        });
+                        func.local_tee(tmp_local);
+                        func.i64_const(32);
+                        func.i64_shr_u();
+                        func.i64_const(0xFFFFFF81);
+                        func.i64_eq();
+                        func.if_stmt(BlockType::Type(DataType::I32));
+                        func.local_get(tmp_local);
+                        func.i32_wrap_i64();
+                        func.else_stmt();
+                        func.local_get(vp_arg);
+                        func.i32_const(16 + 8 * idx as i32);
+                        func.i32_add();
                         func.call(get_export_fid(module, &coreabi_from_int32));
+                        func.end(); // This is for the if - else block
                     }
                     CoreTy::I64 => {
                         func.call(get_export_fid(module, &coreabi_from_bigint64));
