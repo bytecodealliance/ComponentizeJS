@@ -1,4 +1,4 @@
-import { a1, a2, a3, a4, a5, a6, a7, a8, a9, r1, r2, r3, r4, r5, r6, r7, r8, pairRet } from 'local:integers/integers';
+import { a1, a2, a3, a4, a5, a6, a7, a8, a9, r1, r2, r3, r4, r5, r6, r7, r8, pairRet, s64ToString } from 'local:integers/integers';
 
 export const integers = {
   a1 (x) {
@@ -54,5 +54,9 @@ export const integers = {
   },
   pairRet () {
     return pairRet();
+  },
+  s64ToString (x) {
+    a8(x);
+    return `${x} ${s64ToString(x)} ${r8()}`;
   }
 };

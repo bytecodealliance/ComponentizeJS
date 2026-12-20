@@ -32,6 +32,8 @@ interface integers {
   r8: func() -> s64;
 
   pair-ret: func() -> tuple<s64, u8>;
+
+  s64-to-string: func(x: s64) -> string;
 }
 
 world the-world {
