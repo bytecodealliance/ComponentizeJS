@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.25.2] - 2026-12-21
+
+### 🐛 Bug Fixes
+
+* guard missing embedding environment variables (#369) by @philippedev101 in #369
+
+* preserve full-width u32 and signed s64 values across embedding calls (#365) by @philippedev101 in #365
+
+
+### 🧪 Testing
+
+* add test for crypto.subtle (#361) by @draco2003 in #361
+
+
+### Other Changes
+
+* *(other changes)* install git-cliff from a prebuilt binary (#372) by @vados-cosmonic in #372
+
+
+
+## New Contributors
+* @draco2003 made their first contribution in [#361](https://github.com/bytecodealliance/ComponentizeJS/pull/361)
+
+
 ## [0.25.1] - 2026-12-19
 
 ### 🐛 Bug Fixes
