@@ -619,19 +619,15 @@ bool install(api::Engine *engine) {
 
   char env_name[100];
 
-  // Constructing std::string(nullptr) or calling atoi(nullptr) is UB when Wizer
-  // metadata is absent; fail install() cleanly instead.
+  // SOURCE_NAME and IMPORT_CNT are unset when StarlingMonkey's weval IC cache
+  // build initializes the embedding without componentize.js, so default them
+  // rather than pass nullptr to std::string or atoi.
   const char *source_name = getenv("SOURCE_NAME");
-  const char *import_count = getenv("IMPORT_CNT");
-  if (!source_name || !import_count) {
-    fprintf(stderr, "Missing required environment variable %s\n",
-            source_name ? "IMPORT_CNT" : "SOURCE_NAME");
-    return false;
-  }
-  Runtime.source_name = std::string(source_name);
+  Runtime.source_name = source_name ? source_name : "";
 
   // -- Wire up the imports  --
-  uint32_t import_cnt = atoi(import_count);
+  const char *import_count = getenv("IMPORT_CNT");
+  uint32_t import_cnt = import_count ? atoi(import_count) : 0;
 
   JS::RootedObject import_bindings(
       Runtime.cx, JS::NewArrayObject(Runtime.cx, 3 + import_cnt));
