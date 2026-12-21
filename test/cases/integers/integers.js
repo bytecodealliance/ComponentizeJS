@@ -54,3 +54,6 @@ export function r8 () {
 export function pairRet () {
   return [-999, 1];
 }
+export function s64ToString (x) {
+  return String(x);
+}
