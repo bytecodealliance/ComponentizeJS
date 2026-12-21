@@ -245,6 +245,9 @@ __attribute__((export_name("call"))) uint32_t call(uint32_t fn_idx,
     args[0].setInt32((uint32_t)argptr);
     argcnt = 1;
   } else if (fn->args.size() > 0) {
+    // argptr is only null for zero-param exports (see the free_list push
+    // above); fail fast rather than read a null buffer.
+    MOZ_RELEASE_ASSERT(argptr);
     uint32_t *curptr = static_cast<uint32_t *>(argptr);
     argcnt = fn->args.size();
     for (int i = 0; i < argcnt; i++) {
@@ -385,18 +388,34 @@ check_init() {
   if (JS_GetPendingException(Runtime.cx, &exc)) {
     ReportAndClearException(Runtime.cx);
   }
+  if (!Runtime.missing_env.empty()) {
+    fprintf(stderr, "Missing required environment variable %s\n",
+            Runtime.missing_env.c_str());
+  }
   return Runtime.init_err;
+}
+
+// getenv() for a variable componentize.js always sets. Records the name when
+// it is missing so check_init() can report it.
+static const char *required_env(const char *name) {
+  const char *value = getenv(name);
+  if (!value) {
+    Runtime.missing_env = name;
+  }
+  return value;
 }
 
 __attribute__((export_name("componentize.wizer"))) void
 componentize_initialize() {
-  uint32_t is_debug = atoi(getenv("DEBUG"));
-  if (is_debug) {
+  // getenv() returns nullptr when unset, and atoi(nullptr) is UB.
+  // Default omitted optional flags to disabled.
+  const char *is_debug = getenv("DEBUG");
+  if (is_debug && atoi(is_debug)) {
     Runtime.debug = true;
   }
 
-  uint32_t feature_clocks = atoi(getenv("FEATURE_CLOCKS"));
-  if (feature_clocks) {
+  const char *feature_clocks = getenv("FEATURE_CLOCKS");
+  if (feature_clocks && atoi(feature_clocks)) {
     Runtime.clocks = true;
   }
 
@@ -420,14 +439,26 @@ componentize_initialize() {
     return;
   }
 
-  uint32_t export_cnt = atoi(getenv("EXPORT_CNT"));
+  // Guard required Wizer export env vars: getenv() returns nullptr when missing,
+  // which would cause UB in atoi()/JS_GetProperty() or a null dereference on arg_tys[0].
+  const char *export_count = required_env("EXPORT_CNT");
+  if (!export_count) {
+    Runtime.init_err = ComponentizeRuntime::InitError::FnList;
+    return;
+  }
+  uint32_t export_cnt = atoi(export_count);
   for (size_t i = 0; i < export_cnt; i++) {
     ComponentizeRuntime::CoreFn *fn = &Runtime.fns.emplace_back();
 
     sprintf(&env_name[0], "EXPORT%zu_NAME", i);
-    LOG("(wizer) export binding for %s", getenv(env_name));
+    const char *name = required_env(env_name);
+    if (!name) {
+      Runtime.init_err = ComponentizeRuntime::InitError::FnList;
+      return;
+    }
+    LOG("(wizer) export binding for %s", name);
     RootedValue function_binding(Runtime.cx);
-    if (!JS_GetProperty(Runtime.cx, initializer_global, getenv(env_name), &function_binding)) {
+    if (!JS_GetProperty(Runtime.cx, initializer_global, name, &function_binding)) {
       Runtime.init_err = ComponentizeRuntime::InitError::FnList;
       return;
     }
@@ -437,7 +468,11 @@ componentize_initialize() {
     // rudimentary data marshalling to parse the core ABI
     // export type from the env vars
     sprintf(&env_name[0], "EXPORT%zu_ARGS", i);
-    char *arg_tys = getenv(env_name);
+    const char *arg_tys = required_env(env_name);
+    if (!arg_tys) {
+      Runtime.init_err = ComponentizeRuntime::InitError::TypeParse;
+      return;
+    }
     int j = 0;
     char ch;
     if (arg_tys[0] == '*') {
@@ -470,7 +505,11 @@ componentize_initialize() {
     }
 
     sprintf(&env_name[0], "EXPORT%zu_RET", i);
-    arg_tys = getenv(env_name);
+    arg_tys = required_env(env_name);
+    if (!arg_tys) {
+      Runtime.init_err = ComponentizeRuntime::InitError::TypeParse;
+      return;
+    }
     j = 0;
     if (arg_tys[0] != '\0') {
       if (arg_tys[0] == '*') {
@@ -492,7 +531,12 @@ componentize_initialize() {
     }
 
     sprintf(&env_name[0], "EXPORT%zu_RETSIZE", i);
-    fn->retsize = atoi(getenv(env_name));
+    const char *retsize = required_env(env_name);
+    if (!retsize) {
+      Runtime.init_err = ComponentizeRuntime::InitError::TypeParse;
+      return;
+    }
+    fn->retsize = atoi(retsize);
   }
 }
 }
@@ -591,10 +635,15 @@ bool install(api::Engine *engine) {
 
   char env_name[100];
 
-  Runtime.source_name = std::string(getenv("SOURCE_NAME"));
+  // SOURCE_NAME and IMPORT_CNT are unset when StarlingMonkey's weval IC cache
+  // build initializes the embedding without componentize.js, so default them
+  // rather than pass nullptr to std::string or atoi.
+  const char *source_name = getenv("SOURCE_NAME");
+  Runtime.source_name = source_name ? source_name : "";
 
   // -- Wire up the imports  --
-  uint32_t import_cnt = atoi(getenv("IMPORT_CNT"));
+  const char *import_count = getenv("IMPORT_CNT");
+  uint32_t import_cnt = import_count ? atoi(import_count) : 0;
 
   JS::RootedObject import_bindings(
       Runtime.cx, JS::NewArrayObject(Runtime.cx, 3 + import_cnt));
@@ -630,8 +679,17 @@ bool install(api::Engine *engine) {
   for (size_t i = 0; i < import_cnt; i++) {
     sprintf(&env_name[0], "IMPORT%zu_NAME", i);
     const char *name = getenv(env_name);
+    if (!name) {
+      fprintf(stderr, "Missing required environment variable %s\n", env_name);
+      return false;
+    }
     sprintf(&env_name[0], "IMPORT%zu_ARGCNT", i);
-    uint32_t argcnt = atoi(getenv(env_name));
+    const char *arg_count = getenv(env_name);
+    if (!arg_count) {
+      fprintf(stderr, "Missing required environment variable %s\n", env_name);
+      return false;
+    }
+    uint32_t argcnt = atoi(arg_count);
 
     JSFunction *import_fn = coreabi_get_import(i, argcnt, name);
     if (!import_fn) {

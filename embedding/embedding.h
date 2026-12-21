@@ -51,6 +51,8 @@ namespace componentize::embedding
     JSContext *cx;
 
     InitError init_err = InitError::OK;
+    // Name of the required env var whose absence caused init_err, if any.
+    std::string missing_env;
     RuntimeError runtime_err = RuntimeError::OK;
 
     // The name of the source being executed
