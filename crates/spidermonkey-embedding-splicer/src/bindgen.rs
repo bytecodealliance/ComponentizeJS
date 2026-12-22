@@ -461,7 +461,7 @@ impl JsBindgen<'_> {
                             .create_once(&format!("{name}-{func_name}"))
                             .to_string();
                         match &func.kind {
-                            FunctionKind::Freestanding => {
+                            FunctionKind::Freestanding | FunctionKind::AsyncFreestanding => {
                                 let name = &name;
                                 self.export_bindgen(
                                     name.to_string(),
@@ -505,9 +505,9 @@ impl JsBindgen<'_> {
                                     resource_name,
                                 );
                             }
-                            FunctionKind::AsyncFreestanding => todo!(),
-                            FunctionKind::AsyncMethod(_id) => todo!(),
-                            FunctionKind::AsyncStatic(_id) => todo!(),
+                            FunctionKind::AsyncMethod(_) | FunctionKind::AsyncStatic(_) => {
+                                todo!("async resource functions are not supported")
+                            }
                         };
                     }
                 }
@@ -576,7 +576,10 @@ impl JsBindgen<'_> {
             let import_name = self.resolve.name_world_key(key);
             match &impt {
                 WorldItem::Function(f) => {
-                    if !matches!(f.kind, FunctionKind::Freestanding) {
+                    if !matches!(
+                        f.kind,
+                        FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
+                    ) {
                         continue;
                     }
                     self.import_bindgen(import_name, f, false, None);
@@ -685,11 +688,12 @@ impl JsBindgen<'_> {
         use generate_binding_name_import as binding_name_fn;
 
         let (binding_name, resource) = match &func.kind {
-            FunctionKind::Freestanding => {
+            FunctionKind::Freestanding | FunctionKind::AsyncFreestanding => {
                 let binding_name =
                     generate_binding_name_import(&fn_camel_name, &iface_name, &import_name);
 
-                uwrite!(self.src, "\nfunction import_{binding_name}");
+                let async_keyword = if func.kind.is_async() { "async " } else { "" };
+                uwrite!(self.src, "\n{async_keyword}function import_{binding_name}");
 
                 (binding_name, Resource::None)
             }
@@ -720,12 +724,12 @@ impl JsBindgen<'_> {
                     Resource::Constructor(self.resolve.types[*ty].name.clone().unwrap()),
                 )
             }
-            FunctionKind::AsyncFreestanding => todo!(),
-            FunctionKind::AsyncMethod(_id) => todo!(),
-            FunctionKind::AsyncStatic(_id) => todo!(),
+            FunctionKind::AsyncMethod(_) | FunctionKind::AsyncStatic(_) => {
+                todo!("async resource functions are not supported")
+            }
         };
 
-        // All imports are sync
+        // Only the JS wrapper is async. The Standard32 import still returns synchronously.
         let requires_async_porcelain = false;
 
         // imports are canonicalized as exports because
@@ -986,7 +990,9 @@ impl JsBindgen<'_> {
         let fn_camel_name = fn_name.to_lower_camel_case();
 
         let (resource, callee) = match &func.kind {
-            FunctionKind::Freestanding => (Resource::None, callee.to_string()),
+            FunctionKind::Freestanding | FunctionKind::AsyncFreestanding => {
+                (Resource::None, callee.to_string())
+            }
             FunctionKind::Method(ty) => (
                 Resource::Method(self.resolve.types[*ty].name.clone().unwrap()),
                 format!("{callee}.prototype.{fn_camel_name}.call"),
@@ -999,9 +1005,9 @@ impl JsBindgen<'_> {
                 Resource::Constructor(self.resolve.types[*ty].name.clone().unwrap()),
                 format!("new {callee}"),
             ),
-            FunctionKind::AsyncFreestanding => todo!(),
-            FunctionKind::AsyncMethod(_id) => todo!(),
-            FunctionKind::AsyncStatic(_id) => todo!(),
+            FunctionKind::AsyncMethod(_) | FunctionKind::AsyncStatic(_) => {
+                todo!("async resource functions are not supported")
+            }
         };
 
         let binding_name = format!(
